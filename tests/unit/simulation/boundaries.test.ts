@@ -77,7 +77,8 @@ describe("scale helper boundaries", () => {
 describe("snapshot invariant rejection paths", () => {
   it("rejects an unknown zone adjacency reference", () => {
     const snapshot = validSnapshot();
-    snapshot.zones[0]!.adjacentZoneIds = ["missing-zone"];
+    const zone = snapshot.zones[0]! as unknown as { adjacentZoneIds: string[] };
+    zone.adjacentZoneIds = ["missing-zone"];
 
     expect(() => validateStadiumSnapshot(snapshot)).toThrow(
       DomainInvariantError,
@@ -88,7 +89,14 @@ describe("snapshot invariant rejection paths", () => {
     const snapshot = validSnapshot();
 
     if (snapshot.incidents.length === 0) {
-      snapshot.incidents.push({
+      (snapshot.incidents as unknown as Array<{
+        id: string;
+        category: "MEDICAL";
+        status: "OPEN";
+        zoneId: string;
+        severity: "LOW";
+        createdAt: ReturnType<typeof createEpochMillis>;
+      }>).push({
         id: "future-incident",
         category: "MEDICAL",
         status: "OPEN",
@@ -97,9 +105,10 @@ describe("snapshot invariant rejection paths", () => {
         createdAt: createEpochMillis(Number(snapshot.simulationTime) + 1),
       });
     } else {
-      snapshot.incidents[0]!.createdAt = createEpochMillis(
-        Number(snapshot.simulationTime) + 1,
-      );
+      const incident = snapshot.incidents[0]! as unknown as {
+        createdAt: ReturnType<typeof createEpochMillis>;
+      };
+      incident.createdAt = createEpochMillis(Number(snapshot.simulationTime) + 1);
     }
 
     expect(() => validateStadiumSnapshot(snapshot)).toThrow(
@@ -109,7 +118,8 @@ describe("snapshot invariant rejection paths", () => {
 
   it("rejects a facility referencing an unknown zone", () => {
     const snapshot = validSnapshot();
-    snapshot.facilities[0]!.zoneId = "missing-zone";
+    const facility = snapshot.facilities[0]! as unknown as { zoneId: string };
+    facility.zoneId = "missing-zone";
 
     expect(() => validateStadiumSnapshot(snapshot)).toThrow(
       DomainInvariantError,
@@ -118,8 +128,7 @@ describe("snapshot invariant rejection paths", () => {
 
   it("rejects a resource referencing an unknown current zone", () => {
     const snapshot = validSnapshot();
-    snapshot.resources[0]!.currentZone = "missing-zone";
-
+    (snapshot.resources[0] as unknown as { currentZone: string }).currentZone = "missing-zone";
     expect(() => validateStadiumSnapshot(snapshot)).toThrow(
       DomainInvariantError,
     );
