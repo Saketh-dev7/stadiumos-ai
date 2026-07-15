@@ -8,10 +8,11 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov"],
-      include: ["src/domain/**/*.ts", "src/simulation/**/*.ts"],
+      include: ["src/domain/**/*.ts", "src/simulation/**/*.ts", "src/intelligence/**/*.ts"],
       exclude: [
         "src/domain/**/index.ts",
         "src/simulation/**/index.ts",
+        "src/intelligence/**/index.ts",
         "**/*.d.ts",
       ],
       thresholds: {
