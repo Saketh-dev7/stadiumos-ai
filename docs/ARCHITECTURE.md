@@ -1,19 +1,20 @@
-# Architecture (Phase 0 + Phase 1 + Phase 2)
+# Architecture (Phase 0 + Phase 1 + Phase 2 + Phase 3)
 
 This document covers what exists today: repository bootstrap (Phase 0),
-the deterministic domain/simulation foundation (Phase 1), and the
-deterministic Operational Intelligence layer (Phase 2). It will grow
-as later phases land AI orchestration and product surfaces - it is not
-a roadmap for unbuilt work.
+the deterministic domain/simulation foundation (Phase 1), the
+deterministic Operational Intelligence layer (Phase 2), and the AI
+orchestration layer (Phase 3). It will grow as later phases land product
+surfaces - it is not a roadmap for unbuilt work.
 
 ## Central principle
 
 Deterministic systems decide what is valid and safe. Generative AI
 interprets, explains, summarizes, personalizes, translates, and
-communicates. No AI infrastructure exists yet in Phase 0/1, but every
-design decision below is made with that eventual split in mind - in
-particular, nothing in `src/domain` or `src/simulation` depends on
-anything that could be unavailable, slow, or non-deterministic.
+communicates. As of Phase 3, this split is real, not just aspirational:
+`src/ai` can only turn an already-computed `AIContextPayload` into text.
+It cannot alter a finding, a score, or a recommendation, and nothing in
+`src/domain` or `src/simulation` depends on anything that could be
+unavailable, slow, or non-deterministic.
 
 ## Directory structure (as it exists today)
 
@@ -67,19 +68,43 @@ src/
     report.ts                   buildOperationalIntelligenceReport orchestrator
     aiContext.ts                 Bounded, sanitized AIContextPayload builder
     index.ts
+  ai/                        Phase 3: AI orchestration (explain/summarize only)
+    types.ts                    Provider contract, audience, audit metadata
+    schema.ts                   Zod schema + parseAIStructuredResponse
+    clock.ts                    Injectable wall-clock (audit/timeout only)
+    compose.ts                   Deterministic AIContextPayload -> response
+    deterministicExplanation.ts  Final, no-AI fallback rung
+    orchestrator.ts              AIOrchestrator: the single public entry point
+    providers/
+      registry.ts                ProviderRegistry
+      mockProvider.ts             Deterministic, offline, always-configured
+      geminiProvider.ts           Gemini generateContent transport
+      openRouterProvider.ts       OpenRouter chat/completions transport
+      fetchTransport.ts           Shared fetch/parse helpers, no business logic
+      index.ts                    Default provider wiring (reads env vars)
+    prompts/
+      common.ts                   Shared grounding-policy + output-contract text
+      fanPrompt.ts / staffPrompt.ts / briefPrompt.ts
+      index.ts
+    index.ts
 
 tests/
   unit/simulation/           Phase 1 test suite (see docs/TESTING.md)
   unit/intelligence/          Phase 2 test suite (see docs/TESTING.md)
+  unit/ai/                    Phase 3 test suite (see docs/TESTING.md)
 
 docs/
   ARCHITECTURE.md           This file
   TESTING.md
+  AI_TRUST_BOUNDARIES.md    Phase 3 trust boundaries, failure handling
 ```
 
-No `src/ai`, `src/security`, or `src/audit` directories exist yet -
-those belong to later phases and are not created as empty placeholders
-(per the repository structure direction in the master specification).
+No `src/security` or `src/audit` directory exists yet - those belong to
+later phases and are not created as empty placeholders (per the
+repository structure direction in the master specification). Audit
+metadata for Phase 3 is a plain typed object returned alongside each
+response (see "Phase 3: AI Orchestration" below), not a separate
+subsystem.
 
 ## Canonical time representation
 
@@ -184,22 +209,24 @@ construction and runtime validation:
   returning (defense in depth), and the test suite calls it directly
   against both valid and deliberately-invalid fixtures.
 
-A schema library (Zod, listed in the project's overall technology
-baseline) is intentionally **not** installed in Phase 0/1: nothing here
-parses untrusted external input yet, and it is needed starting with AI
-output validation in a later phase - not before.
+A schema library (Zod) was intentionally **not** installed in Phase 0/1:
+nothing there parses untrusted external input. Phase 3 adds it as a real
+dependency (see `package.json`) - `src/ai/schema.ts` is the only place
+that validates provider output, and it is the boundary past which
+unvalidated AI text can never flow.
 
-## What is still deliberately out of scope (Phase 3+)
+## What is still deliberately out of scope (Phase 4+)
 
-- No AI provider integration of any kind - `src/intelligence/aiContext.ts`
-  prepares a bounded, sanitized payload but nothing calls an LLM or
-  constructs the eventual prompt.
-- No product UI beyond the Phase 0 landing page.
+- No product UI beyond the Phase 0 landing page - Phase 3 exposes
+  `AIOrchestrator` as a library entry point only; no route/page calls it
+  yet.
 - No movement/dispatch simulation (`Resource.currentZone` always equals
   its configured home zone).
 - No real Scenario Simulator intelligence - only the typed extension
   point and one wired modifier.
 - No authentication, database, or persistence layer.
+- No streaming provider responses - `AIOrchestrator.generate()` returns
+  one complete, validated response per call.
 
 These are deferred, not forgotten; see the root `README.md` roadmap.
 
@@ -349,3 +376,104 @@ either return new arrays/objects or copy-then-modify.
 - The recommendation engine's one-action-per-category rule is
   intentionally coarse for Phase 2; a later phase may want per-entity or
   per-severity-band actions instead.
+
+## Phase 3: AI Orchestration
+
+Phase 3 adds one new layer, `src/ai/`, strictly downstream of Phase 2.
+It depends only on the `AIContextPayload` type and `sanitizeText` helper
+from `src/intelligence`; nothing in Phase 0-2 depends on it, so it
+cannot regress prior behavior, and no earlier file was rewritten to add
+it. The data flow is:
+
+```
+AIContextPayload (Phase 2, already bounded + sanitized)
+  -> prompt library (fanPrompt | staffPrompt | briefPrompt)
+  -> AIOrchestrator.generate()
+       -> ProviderRegistry.get(primaryProvider)
+       -> provider.generate() under a 5s timeout, retried once
+       -> parseAIStructuredResponse() (Zod)
+       -> on failure/unconfigured: OpenRouter -> Mock -> deterministic explanation
+  -> AIOrchestratorResult { response, audit, deterministicFallback }
+```
+
+### Provider registry design
+
+`ProviderRegistry` (`src/ai/providers/registry.ts`) is a `Map<ProviderName,
+AIProvider>` with `register`/`get`/`has`/`list`. It is the *only*
+mechanism the orchestrator uses to obtain a provider - the orchestrator
+never imports `GeminiProvider` or `OpenRouterProvider` directly. Default
+wiring (`src/ai/providers/index.ts`) constructs one instance of each
+provider from environment variables and registers them into a
+process-wide `defaultRegistry` as an import side effect; tests construct
+their own isolated `ProviderRegistry` instead of depending on that
+side effect (see `docs/TESTING.md`).
+
+### Provider abstraction
+
+Every provider (`AIProvider` in `src/ai/types.ts`) implements exactly
+two methods: `isConfigured()` (never throws, never leaks the secret's
+value - just whether one is present) and `generate(request, signal)`
+(returns `{ raw: string }` or throws a generic `AIProviderError`).
+Providers do not parse, validate, or repair their own output - that is
+schema.ts's job, applied once, centrally, by the orchestrator. This
+keeps `GeminiProvider` and `OpenRouterProvider` thin: each is only a
+prompt-to-request mapping, a `fetch` call under the given `AbortSignal`,
+and a response-envelope-to-text extraction (`src/ai/providers/
+fetchTransport.ts` holds the shared plumbing for both). `MockProvider` is
+the exception: it is fully deterministic and calls no network, so it can
+double as both a fallback rung and the offline test/CI backbone.
+
+### Retry strategy
+
+The orchestrator calls the primary provider under a 5-second timeout
+(`AbortController` + `setTimeout`). Any failure - timeout, network
+error, non-2xx HTTP status, unparseable JSON, or a schema-invalid/
+wrong-audience structured response - is retried **exactly once** against
+the same provider. A third attempt is never made. This applies only to
+the primary (requested) provider; each fallback rung gets one attempt,
+not its own retry (see `docs/AI_TRUST_BOUNDARIES.md` for the full
+rationale).
+
+### Fallback strategy
+
+```
+configured primary provider (2 attempts total)
+  -> OpenRouter, if configured and not already the primary (1 attempt)
+  -> Mock (1 attempt - always configured, no network)
+  -> deterministic explanation (cannot fail; no provider, no network)
+```
+
+The chain always terminates in a valid `AIStructuredResponse` - Phase 3
+guarantees the application stays useful with zero configured providers,
+because the deterministic explanation (`src/ai/deterministicExplanation.ts`)
+is a pure function of `AIContextPayload` reusing the same composition
+(`src/ai/compose.ts`) that backs `MockProvider`.
+
+### Security model / trust boundaries
+
+See `docs/AI_TRUST_BOUNDARIES.md` for the full treatment. In short:
+snapshot-derived text is treated as untrusted data through the prompt
+library's explicit grounding instructions; provider output is never
+trusted until it passes `aiStructuredResponseSchema.strict()` (rejects
+unknown fields, not just missing ones); provider failures are mapped to
+a small closed set of reason codes (`AIProviderFailureReason`) that never
+carry the underlying error message, request body, or API key; and audit
+metadata is built from typed fields only, never from provider text.
+
+### Prompt strategy
+
+`fanPrompt`, `staffPrompt`, and `briefPrompt` (`src/ai/prompts/`) all
+serialize the identical `AIContextPayload` as the prompt's `user` field -
+only the `system` instructions differ (audience tone/focus), built from
+a shared preamble (`src/ai/prompts/common.ts`) that states the grounding
+policy and the exact JSON output contract once, so the three prompts
+cannot drift out of sync with each other or with the schema.
+
+### Determinism guarantees carried over from Phase 1/2
+
+`src/ai/compose.ts` and `src/ai/deterministicExplanation.ts` are pure:
+identical `AIContextPayload` input produces identical output, with no
+`Date.now()`/`Math.random()`/network access. `src/ai/clock.ts` is the one
+narrow, documented exception to the wall-clock rule in this repository -
+see its module docstring for why audit/timeout measurement is a
+legitimate use of real time where domain/simulation determinism is not.
