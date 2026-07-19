@@ -40,6 +40,7 @@ rationale.
   staff, brief). The AI layer only explains/summarizes/translates the
   Phase 2 report - it never makes a decision. See `docs/ARCHITECTURE.md`.
 - ✅ **Phase 4 and later** (not started) - remaining product surfaces (Command Center, Scenario Simulator, Methodology page) built on top of the Phase 3 orchestrator and the Milestone 1/2 API foundation.
+- ✅ **Milestone 3** - Command Center: `POST /api/command`, `src/app/command`, service layer, schema, confidence helper, client API, and documentation.
 - ✅ **Milestone 1** - Fan Assistant: shared API infrastructure (`src/app/api/_lib`),
   a validated `POST /api/fan` endpoint, and an accessible `/fan` chat UI.
   Fans can ask a free-text question and get an answer grounded entirely in

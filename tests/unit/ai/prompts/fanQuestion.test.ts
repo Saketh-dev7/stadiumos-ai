@@ -68,8 +68,11 @@ describe("buildFanPrompt question support", () => {
     expect(withQuestion).not.toEqual(withoutQuestion);
   });
 
-  it("brief audiences ignore a supplied question entirely", () => {
+  it("brief audiences include a supplied brief question in the payload", () => {
     const context = makeAIContextPayload();
-    expect(buildPromptForAudience(context, "brief", "hi")).toEqual(buildPromptForAudience(context, "brief"));
+    const withQuestion = buildPromptForAudience(context, "brief", "hi");
+    const withoutQuestion = buildPromptForAudience(context, "brief");
+    expect(JSON.parse(withQuestion.user)).toMatchObject({ briefQuestion: "hi" });
+    expect(withQuestion).not.toEqual(withoutQuestion);
   });
 });

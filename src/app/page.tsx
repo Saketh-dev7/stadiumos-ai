@@ -37,6 +37,12 @@ export default function HomePage() {
             >
               Staff Copilot
             </Link>
+            <Link
+              href="/command"
+              className="font-body text-sm font-medium text-ops-200 hover:text-ops-100 focus-visible:outline-none"
+            >
+              Command Center
+            </Link>
             <span className="rounded-full border border-ops-600 px-3 py-1 font-data text-xs uppercase tracking-wider text-ops-300">
               Simulated data only
             </span>

@@ -6,6 +6,68 @@ This document covers the shared API infrastructure in
 Scenario Simulator) are expected to reuse the same shared layer rather
 than reimplementing validation/error handling per route.
 
+## `POST /api/command`
+
+Ask the Command Center for an executive command briefing grounded in a deterministic `AIContextPayload`.
+
+### Request
+
+```json
+{
+  "question": "What should command staff prioritize right now?",
+  "scenarioId": "scenario-neutral",
+  "seed": "demo-seed",
+  "simulationTime": 1700000000000
+}
+```
+
+| Field | Required | Notes |
+|---|---|---|
+| `question` | No | Optional command briefing prompt. When supplied it is sanitized and bounded before reaching the AI layer. |
+| `scenarioId` | No | Defaults to the neutral baseline scenario. Unrecognized ids return `unknown_scenario`. |
+| `seed` | No | String or number. Defaults to a fixed demo seed. |
+| `simulationTime` | No | Non-negative integer epoch-millis. Defaults to the current server time. |
+
+The request body is validated with `.strict()` and rejects unknown top-level fields.
+
+### Response (`data`)
+
+| Field | Description |
+|---|---|
+| `headline` | The AI-generated briefing headline. |
+| `operationalOverview` | The AI-generated command overview narrative. |
+| `commandPriorities` | Ordered command priorities extracted from the AI response. |
+| `risks` | Risks or caveats derived from AI cautions or deterministic fallback. |
+| `confidence` | `"high" | "medium" | "low"` - computed deterministically from provider and context state. |
+| `evidence` | Deterministic findings that grounded the briefing. |
+| `audit` | Provider audit metadata plus `deterministicFallback`. |
+| `snapshot` | Provenance of the underlying simulation. |
+
+### Security
+
+- The command prompt is the only free text that may reach the AI layer. It is sanitized and length-bounded in the same way every other untrusted field is handled.
+- The AI layer explains deterministic venue data; it does not decide the underlying findings or actions.
+- Errors are returned in the shared client-safe envelope shape and never leak stack traces or provider internals.
+
+### Error example
+
+```http
+POST /api/command
+{"scenarioId": "not-a-real-scenario"}
+```
+
+```json
+{
+  "ok": false,
+  "requestId": "...",
+  "error": {
+    "code": "validation_error",
+    "message": "Request validation failed.",
+    "details": ["question: Required"]
+  }
+}
+```
+
 ## Shared infrastructure (`src/app/api/_lib`)
 
 | Module | Responsibility |
