@@ -39,3 +39,78 @@ export const DEFAULT_SCENARIO: ScenarioConfiguration = {
     crowdMultiplier: 1,
   },
 };
+
+export const SEVERE_WEATHER_SCENARIO: ScenarioConfiguration = {
+  id: "scenario-severe-weather",
+  name: "Severe weather",
+  description:
+    "Storm conditions are disrupting incoming transport and increasing crowding around sheltered entry points.",
+  modifiers: {
+    crowdMultiplier: 1.25,
+  },
+};
+
+export const GATE_CLOSURES_SCENARIO: ScenarioConfiguration = {
+  id: "scenario-gate-closures",
+  name: "Gate closures",
+  description:
+    "One or more primary entry gates are closed, forcing attendees to reroute through adjacent access points.",
+  modifiers: {
+    crowdMultiplier: 1.2,
+  },
+};
+
+export const TRANSPORT_DISRUPTION_SCENARIO: ScenarioConfiguration = {
+  id: "scenario-transport-disruption",
+  name: "Transportation disruption",
+  description:
+    "Public transport and parking ingress are constrained, increasing pressure on pedestrian corridors and shuttle services.",
+  modifiers: {
+    crowdMultiplier: 1.2,
+  },
+};
+
+export const CROWD_SURGE_SCENARIO: ScenarioConfiguration = {
+  id: "scenario-crowd-surge",
+  name: "Crowd surge",
+  description:
+    "A rapid influx of attendees has driven crowd density above normal levels in multiple zones.",
+  modifiers: {
+    crowdMultiplier: 1.3,
+  },
+};
+
+export const MEDICAL_INCIDENT_SCENARIO: ScenarioConfiguration = {
+  id: "scenario-medical-incident",
+  name: "Medical incident",
+  description:
+    "A serious medical issue has occurred, drawing response resources and creating local operational strain.",
+  modifiers: {
+    crowdMultiplier: 1.1,
+  },
+};
+
+export const RESOURCE_SHORTAGES_SCENARIO: ScenarioConfiguration = {
+  id: "scenario-resource-shortages",
+  name: "Resource shortages",
+  description:
+    "Staffing and response resources are stretched thin, making it harder to resolve incidents quickly.",
+  modifiers: {
+    crowdMultiplier: 1.1,
+  },
+};
+
+export const SCENARIO_CONFIGURATIONS = [
+  DEFAULT_SCENARIO,
+  SEVERE_WEATHER_SCENARIO,
+  GATE_CLOSURES_SCENARIO,
+  TRANSPORT_DISRUPTION_SCENARIO,
+  CROWD_SURGE_SCENARIO,
+  MEDICAL_INCIDENT_SCENARIO,
+  RESOURCE_SHORTAGES_SCENARIO,
+] as const;
+
+export const KNOWN_SCENARIOS: Readonly<Record<string, ScenarioConfiguration>> =
+  Object.fromEntries(SCENARIO_CONFIGURATIONS.map((scenario) => [scenario.id, scenario])) as Readonly<
+    Record<string, ScenarioConfiguration>
+  >;

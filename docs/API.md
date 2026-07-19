@@ -184,6 +184,66 @@ POST /api/fan
 }
 ```
 
+## `POST /api/scenario`
+
+Run the Scenario Simulator to generate a deterministic operational snapshot based on a known scenario and receive a summary, operational impact, recommended actions, AI explanation, confidence label, audit metadata, and scenario metadata.
+
+### Request
+
+```json
+{
+  "scenarioId": "scenario-severe-weather",
+  "seed": "demo-seed",
+  "simulationTime": 1700000000000
+}
+```
+
+| Field | Required | Notes |
+|---|---|---|
+| `scenarioId` | No | Defaults to the neutral baseline scenario. Supported scenario ids include `scenario-neutral`, `scenario-severe-weather`, `scenario-gate-closures`, `scenario-transport-disruption`, `scenario-crowd-surge`, `scenario-medical-incident`, and `scenario-resource-shortages`. |
+| `seed` | No | String or number. Defaults to a fixed demo seed. |
+| `simulationTime` | No | Non-negative integer epoch-millis. Defaults to the current server time. |
+
+The request body is validated with `.strict()` and rejects unknown top-level fields.
+
+### Response (`data`)
+
+| Field | Description |
+|---|---|
+| `summary` | The AI-generated scenario headline. |
+| `operationalImpact` | A deterministic assessment of the scenario's venue impact. |
+| `recommendedActions` | Recommended actions extracted from the AI response. |
+| `aiExplanation` | AI-generated explanation of the scenario findings. |
+| `confidence` | `"high" | "medium" | "low"` - computed deterministically from provider and context state. |
+| `evidence` | Deterministic findings that grounded the scenario result. |
+| `audit` | Provider audit metadata plus `deterministicFallback`. |
+| `snapshot` | Provenance of the underlying simulation. |
+| `scenario` | Scenario metadata returned back to the UI. |
+
+### Security
+
+- The simulator accepts only allowlisted fields and validates them with `.strict()` to prevent unknown payloads.
+- The AI layer explains deterministic venue data; it does not decide the underlying findings or actions.
+- Errors are returned in the shared client-safe envelope shape and never leak stack traces or provider internals.
+
+### Error example
+
+```http
+POST /api/scenario
+{"scenarioId": "not-a-real-scenario"}
+```
+
+```json
+{
+  "ok": false,
+  "requestId": "...",
+  "error": {
+    "code": "unknown_scenario",
+    "message": "Unknown scenarioId \"not-a-real-scenario\". Supported scenarios: ..."
+  }
+}
+```
+
 ## `POST /api/staff`
 
 Ask the Staff Copilot for an operational briefing grounded in a deterministic `AIContextPayload`.

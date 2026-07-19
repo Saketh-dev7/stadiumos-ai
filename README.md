@@ -39,8 +39,9 @@ rationale.
   structured response schema, and a three-audience prompt library (fan,
   staff, brief). The AI layer only explains/summarizes/translates the
   Phase 2 report - it never makes a decision. See `docs/ARCHITECTURE.md`.
-- ✅ **Phase 4 and later** (not started) - remaining product surfaces (Command Center, Scenario Simulator, Methodology page) built on top of the Phase 3 orchestrator and the Milestone 1/2 API foundation.
+- ✅ **Phase 4** - Command Center and Scenario Simulator: `POST /api/command`, `POST /api/scenario`, `src/app/command`, `src/app/scenario`, service layers, schema, confidence helpers, client APIs, and documentation.
 - ✅ **Milestone 3** - Command Center: `POST /api/command`, `src/app/command`, service layer, schema, confidence helper, client API, and documentation.
+- ✅ **Milestone 4** - Scenario Simulator: `POST /api/scenario`, `src/app/scenario`, service layer, schema, confidence helper, client API, and documentation.
 - ✅ **Milestone 1** - Fan Assistant: shared API infrastructure (`src/app/api/_lib`),
   a validated `POST /api/fan` endpoint, and an accessible `/fan` chat UI.
   Fans can ask a free-text question and get an answer grounded entirely in
@@ -121,7 +122,9 @@ See `docs/AI_TRUST_BOUNDARIES.md` for the full failure-handling contract.
 | 2 | Deterministic Operational Intelligence layer | Complete |
 | 3 | AI orchestration (provider registry, orchestrator, prompts, schema) | Complete |
 | Milestone 1 | Fan Assistant (API + UI) | Complete |
-| Milestone 2+ | Staff Copilot, Command Center, Scenario Simulator | Deferred |
+| Milestone 2 | Staff Copilot (API + UI) | Complete |
+| Milestone 3 | Command Center (API + UI) | Complete |
+| Milestone 4 | Scenario Simulator (API + UI) | Complete |
 
 ## License
 
