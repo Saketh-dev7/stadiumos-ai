@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const SYSTEM_LEDGER = [
   { label: "Decision core", value: "Deterministic engines" },
   { label: "Operational data", value: "Simulated" },
@@ -7,7 +9,10 @@ const SYSTEM_LEDGER = [
 const ROADMAP = [
   { phase: "Phase 0", title: "Repository bootstrap", status: "Complete" },
   { phase: "Phase 1", title: "Domain model & deterministic simulation", status: "Complete" },
-  { phase: "Phase 2+", title: "Engines, AI orchestration, product surfaces", status: "Planned" },
+  { phase: "Phase 2", title: "Operational Intelligence engines", status: "Complete" },
+  { phase: "Phase 3", title: "AI orchestration & providers", status: "Complete" },
+  { phase: "Milestone 1", title: "Fan Assistant", status: "Complete" },
+  { phase: "Milestone 2+", title: "Staff Copilot, Command Center, Scenario Simulator", status: "Planned" },
 ] as const;
 
 export default function HomePage() {
@@ -18,9 +23,17 @@ export default function HomePage() {
           <span className="font-display text-lg font-medium tracking-tight text-ops-100">
             StadiumOS<span className="text-signal-amber">AI</span>
           </span>
-          <span className="rounded-full border border-ops-600 px-3 py-1 font-data text-xs uppercase tracking-wider text-ops-300">
-            Simulated data only
-          </span>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/fan"
+              className="font-body text-sm font-medium text-ops-200 hover:text-ops-100 focus-visible:outline-none"
+            >
+              Fan Assistant
+            </Link>
+            <span className="rounded-full border border-ops-600 px-3 py-1 font-data text-xs uppercase tracking-wider text-ops-300">
+              Simulated data only
+            </span>
+          </div>
         </div>
       </header>
 

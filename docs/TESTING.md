@@ -178,3 +178,48 @@ for actually running `npm run lint`, `npm run typecheck`,
 `npm run test:coverage`, and `npm run build` against the real toolchain,
 which should be done once as part of setting up the repository (see the
 root `README.md`).
+
+## Milestone 1 addendum (Fan Assistant)
+
+New test coverage added alongside the Fan Assistant:
+
+- `tests/unit/app/api/_lib/` - the shared API infrastructure (`ApiError`
+  status mapping, request id generation and its fallback paths,
+  success/error envelope shapes, JSON parsing + Zod validation error
+  formatting, and `withApiHandler`'s central error mapping including the
+  non-`ApiError`/non-`Error` throw paths).
+- `tests/unit/app/api/fan/` - the Fan request schema (every accept/reject
+  boundary), `computeFanConfidence`'s four rules, `runFanAssistant`'s
+  full pipeline (happy path, question passthrough into the prompt,
+  scenario resolution and its `unknown_scenario` rejection, deterministic
+  snapshot provenance for identical seed+time, and both the "fallback
+  provider used" and "every provider exhausted" paths), and an
+  integration test that calls the real exported `POST` handler end to
+  end against the real `AIOrchestrator` (no provider API keys configured,
+  so it naturally exercises the fallback chain down to `MockProvider`).
+- `tests/unit/app/fan/` - `fanApiClient.ts`'s request building and every
+  response-handling branch (success, server-reported error, network
+  failure, non-JSON body, unexpected body shape), with `fetch` injected
+  as a parameter so no network or running server is required.
+- `tests/unit/ai/fanQuestion.test.ts` and
+  `tests/unit/ai/orchestrator.question.test.ts` - the additive,
+  backward-compatible `question` parameter threaded through
+  `buildPromptText` -> `buildFanPrompt` -> `buildPromptForAudience` ->
+  `AIOrchestrator.generate`, including the byte-for-byte "no question
+  supplied" compatibility guarantee the existing `prompts.test.ts`
+  already asserts.
+
+**This sandbox has no outbound network access** (`npm install` fails
+with `403 Forbidden` against the npm registry), the same constraint
+documented above for Phase 3. `npm install`, `npm run lint`,
+`npm run typecheck`, `npm run test:run`, `npm run test:coverage`, and
+`npm run build` could not be executed here and **must be run for real**
+before merging. The Milestone 1 code was written to satisfy every rule
+in `.eslintrc.json` (including the new `src/app/**` override that keeps
+`no-restricted-properties` scoped to `Math.random()` there, since the
+API/UI boundary legitimately reads wall-clock time - see that file's
+comment), reviewed by hand for `tsc --noEmit` correctness against the
+existing types it composes with (`AIContextPayload`, `AIGenerateParams`,
+`AIAuditMetadata`, etc.), and every new module has direct unit or
+integration test coverage - but none of that is a substitute for
+actually running the scripts above.

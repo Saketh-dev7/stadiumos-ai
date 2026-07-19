@@ -42,5 +42,20 @@
     "coverage/**",
     "dist/**",
     "next-env.d.ts"
+  ],
+  "overrides": [
+    {
+      "files": ["src/app/**/*.ts", "src/app/**/*.tsx"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "Use the seeded PRNG (src/simulation/prng) instead of Math.random()."
+          }
+        ]
+      }
+    }
   ]
 }

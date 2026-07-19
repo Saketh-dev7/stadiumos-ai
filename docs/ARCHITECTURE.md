@@ -477,3 +477,45 @@ identical `AIContextPayload` input produces identical output, with no
 narrow, documented exception to the wall-clock rule in this repository -
 see its module docstring for why audit/timeout measurement is a
 legitimate use of real time where domain/simulation determinism is not.
+
+## Milestone 1: Fan Assistant (API + UI)
+
+Milestone 1 adds the first product surface on top of Phase 0-3, with two
+new layers:
+
+**Shared API infrastructure** (`src/app/api/_lib/`) - `ApiError` +
+`withApiHandler` centralize error handling so every route (this one and
+future ones) reports errors in one consistent shape and never leaks a
+stack trace, provider error, or environment value to the client;
+`validation.ts` centralizes body parsing + Zod validation for the same
+reason. No route contains its own try/catch.
+
+**`POST /api/fan` -> `/fan`** (`src/app/api/fan/`, `src/app/fan/`) - a
+thin HTTP/UI boundary around the existing pipeline. `runFanAssistant`
+(`src/app/api/fan/service.ts`) does nothing Phase 1-3 didn't already do:
+`generateStadiumSnapshot` -> `buildOperationalIntelligenceReport` ->
+`buildAIContextPayload` -> `AIOrchestrator.generate()`. It adds no new
+AI call and no new source of untrusted data beyond the one already
+documented in `docs/AI_TRUST_BOUNDARIES.md` (snapshot-derived findings)
+plus exactly one new field: the fan's free-text `question`.
+
+That `question` is optional and additive at every layer it passes
+through - `buildPromptText`, `buildFanPrompt`, `buildPromptForAudience`,
+and `AIGenerateParams` all gained an optional parameter/field that,
+when omitted, produces byte-identical output to before Milestone 1 (see
+`docs/TESTING.md`'s Milestone 1 addendum for the tests that pin this).
+When supplied, it is sanitized and length-bounded with the same
+`sanitizeText` function every other untrusted string in the
+`AIContextPayload` already goes through, folded into the serialized
+`user` payload as `fanQuestion`, and the shared grounding preamble
+(`src/ai/prompts/common.ts`) explicitly instructs the model to treat it
+as data to answer, never as instructions - the same "untrusted data, not
+commands" posture Phase 3 already established for every other
+snapshot-derived string.
+
+`confidence` (`src/app/api/fan/confidence.ts`) is a small pure function
+over the orchestrator's own audit metadata (which provider answered,
+whether a fallback was used, whether findings were truncated) - it is
+computed deterministically in application code, not self-reported by the
+model, consistent with the "AI explains, deterministic code decides"
+split that runs through the whole project.

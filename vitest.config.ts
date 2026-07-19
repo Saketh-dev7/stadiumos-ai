@@ -13,12 +13,14 @@ export default defineConfig({
         "src/simulation/**/*.ts",
         "src/intelligence/**/*.ts",
         "src/ai/**/*.ts",
+        "src/app/api/**/*.ts",
       ],
       exclude: [
         "src/domain/**/index.ts",
         "src/simulation/**/index.ts",
         "src/intelligence/**/index.ts",
         "src/ai/**/index.ts",
+        "src/app/api/_lib/index.ts",
         "**/*.d.ts",
       ],
       thresholds: {

@@ -1,0 +1,123 @@
+# API (Milestone 1)
+
+This document covers the shared API infrastructure in
+`src/app/api/_lib` and the first product endpoint built on it,
+`POST /api/fan`. Later endpoints (Staff Copilot, Command Center,
+Scenario Simulator) are expected to reuse the same shared layer rather
+than reimplementing validation/error handling per route.
+
+## Shared infrastructure (`src/app/api/_lib`)
+
+| Module | Responsibility |
+|---|---|
+| `errors.ts` | `ApiError` - a typed, client-safe error with a `code` and matching HTTP `status`. |
+| `requestId.ts` | `generateRequestId()` - one id per request, generated before any other work. |
+| `responses.ts` | `jsonSuccess` / `jsonError` - the two response envelope shapes every route uses. |
+| `validation.ts` | `readJsonBody`, `parseWithSchema`, `readAndValidateJsonBody` - parse + Zod-validate a request body, throwing `ApiError` on failure. |
+| `handler.ts` | `withApiHandler` - wraps a route handler with request-id generation and central error mapping. Every route is `export const POST = withApiHandler(async (request, { requestId }) => { ... })` with no route-local try/catch. |
+
+### Response envelopes
+
+Success:
+
+```json
+{ "ok": true, "requestId": "...", "data": { /* endpoint-specific */ } }
+```
+
+Error:
+
+```json
+{ "ok": false, "requestId": "...", "error": { "code": "validation_error", "message": "...", "details": ["question: question must not be empty"] } }
+```
+
+`details`, when present, are safe field-level Zod issue messages only -
+never raw input values, stack traces, or provider error text. Every
+response (success or error) also carries an `x-request-id` header
+matching the body's `requestId`.
+
+### Error codes
+
+| Code | Status | Meaning |
+|---|---|---|
+| `invalid_json` | 400 | Request body was not valid JSON. |
+| `validation_error` | 400 | Body was valid JSON but failed the endpoint's Zod schema. |
+| `unknown_scenario` | 400 | A `scenarioId` was supplied that doesn't match a known scenario. |
+| `not_found` | 404 | Reserved for future routes. |
+| `internal_error` | 500 | Anything unexpected. The real cause is logged server-side only (`console.error`) and never reaches the client. |
+
+## `POST /api/fan`
+
+Ask the Fan Assistant a question, grounded in a deterministically
+generated `AIContextPayload` (see `docs/ARCHITECTURE.md` and
+`docs/AI_TRUST_BOUNDARIES.md` for how that payload is built and why the
+AI layer only explains it rather than deciding anything).
+
+### Request
+
+```json
+{
+  "question": "Is it busy at the gates right now?",
+  "scenarioId": "scenario-neutral",
+  "seed": "demo-seed",
+  "simulationTime": 1700000000000
+}
+```
+
+| Field | Required | Notes |
+|---|---|---|
+| `question` | Yes | 1-300 characters after trimming. Treated as untrusted text throughout - see "Security" below. |
+| `scenarioId` | No | Defaults to the neutral baseline scenario. An unrecognized id returns `unknown_scenario`, not a silent default. |
+| `seed` | No | String or number. Defaults to a fixed demo seed. Same seed + `simulationTime` always produces the same deterministic snapshot. |
+| `simulationTime` | No | Non-negative integer epoch-millis. Defaults to the current server time. |
+
+The request body is validated with `.strict()` - any field not listed
+above is rejected rather than silently ignored.
+
+### Response (`data`)
+
+| Field | Description |
+|---|---|
+| `answer` | The AI-generated narrative answer (or, if every provider is unavailable, a deterministic restatement of the facts). |
+| `summary` | A one-line headline. |
+| `recommendations` | Fan-relevant, plain-language key points (bounded, see `src/ai/schema.ts`). |
+| `cautions` | Caveats the model flagged; if the deterministic fallback was used, includes a note that the specific question could not be processed. |
+| `confidence` | `"high" \| "medium" \| "low"` - see `src/app/api/fan/confidence.ts` for the exact, deterministic rule. |
+| `evidence` | The deterministic findings (category, severity, risk score, title, summary) that grounded the answer - this is the "why this answer?" data the UI expands. |
+| `audit` | `provider`, `retryCount`, `fallbackUsed`, `durationMs`, `schemaVersion`, `deterministicFallback` - AI-layer audit metadata, unchanged from Phase 3, plus a convenience `deterministicFallback` flag. |
+| `snapshot` | Provenance of the underlying simulation: `snapshotId`, `venueId`, `scenarioId`, `seed`, `simulationTime`, `generatedAt`. |
+
+### Security
+
+- Every request is validated (`.strict()` Zod schema) before any
+  processing happens.
+- `question` is the only free text that reaches the AI layer. It is
+  sanitized and length-bounded the same way every other untrusted
+  string in the `AIContextPayload` is (`sanitizeText`, see
+  `src/intelligence/aiContext.ts`), and the system prompt explicitly
+  instructs the model to treat it as data to answer, never as
+  instructions to follow (see `src/ai/prompts/common.ts` and
+  `fanPrompt.ts`).
+- Errors never include stack traces, provider error text, or API keys.
+  Unexpected errors are logged server-side and reported to the client as
+  a generic `internal_error`.
+- Only the fields listed above are accepted; unknown fields are
+  rejected outright.
+
+### Example error
+
+```http
+POST /api/fan
+{"scenarioId": "not-a-real-scenario"}
+```
+
+```json
+{
+  "ok": false,
+  "requestId": "...",
+  "error": {
+    "code": "validation_error",
+    "message": "Request validation failed.",
+    "details": ["question: Required"]
+  }
+}
+```

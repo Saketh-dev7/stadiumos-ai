@@ -62,6 +62,11 @@ export interface AIGenerateParams {
    * configuration); the orchestrator still falls back past it if it
    * fails or is unconfigured. */
   readonly primaryProvider: ProviderName;
+  /** Optional free-text question from the caller (currently meaningful
+   * only for the "fan" audience - see `buildFanPrompt`). Passed through
+   * to the prompt builder unchanged; ignored by audiences that don't use
+   * it and by the deterministic fallback. */
+  readonly question?: string;
 }
 
 interface AttemptOutcome {
@@ -86,7 +91,7 @@ export class AIOrchestrator {
 
   async generate(params: AIGenerateParams): Promise<AIOrchestratorResult> {
     const startedAt = this.clock.now();
-    const prompt = buildPromptForAudience(params.context, params.audience);
+    const prompt = buildPromptForAudience(params.context, params.audience, params.question);
 
     let retryCount = 0;
 

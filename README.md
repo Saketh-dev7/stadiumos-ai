@@ -39,9 +39,16 @@ rationale.
   structured response schema, and a three-audience prompt library (fan,
   staff, brief). The AI layer only explains/summarizes/translates the
   Phase 2 report - it never makes a decision. See `docs/ARCHITECTURE.md`.
-- ⏳ **Phase 4 and later** (not started) - product surfaces (Fan
-  Assistant, Staff Copilot, Operations Command Center, Scenario
-  Simulator, Methodology page) built on top of the Phase 3 orchestrator.
+- ⏳ **Phase 4 and later** (not started) - remaining product surfaces (Staff
+  Copilot, Operations Command Center, Scenario Simulator, Methodology
+  page) built on top of the Phase 3 orchestrator and the Milestone 1 API
+  foundation.
+- ✅ **Milestone 1** - Fan Assistant: shared API infrastructure (`src/app/api/_lib`),
+  a validated `POST /api/fan` endpoint, and an accessible `/fan` chat UI.
+  Fans can ask a free-text question and get an answer grounded entirely in
+  the same deterministic `AIContextPayload` the Phase 3 orchestrator
+  already produces, with a visible "Why this answer?" evidence trail. See
+  `docs/FAN_ASSISTANT.md` and `docs/API.md`.
 
 ## Local development
 
@@ -86,6 +93,10 @@ for Phase 0/1 (see `.env.example`).
 - [`docs/AI_TRUST_BOUNDARIES.md`](docs/AI_TRUST_BOUNDARIES.md) - what the
   AI layer is and is not trusted to do, how untrusted data and secrets
   are handled, and the failure-handling/fallback contract in detail.
+- [`docs/API.md`](docs/API.md) - the shared API infrastructure and the
+  `POST /api/fan` contract.
+- [`docs/FAN_ASSISTANT.md`](docs/FAN_ASSISTANT.md) - the `/fan` product
+  surface: UX, evidence model, accessibility, and security notes.
 
 ## Local AI development
 
@@ -93,8 +104,10 @@ Phase 3 works with zero configuration: with no API keys set, every
 `AIOrchestrator.generate()` call falls back through Mock and finally to a
 deterministic, non-AI explanation - there's always a usable response. To
 exercise the real Gemini or OpenRouter providers, copy `.env.example` to
-`.env.local` and fill in `GEMINI_API_KEY` and/or `OPENROUTER_API_KEY`. See
-`docs/AI_TRUST_BOUNDARIES.md` for the full failure-handling contract.
+`.env.local` and fill in `GEMINI_API_KEY` and/or `OPENROUTER_API_KEY`. Set
+`AI_PRIMARY_PROVIDER` to `gemini` (default), `openrouter`, or `mock` to
+choose which provider product surfaces like the Fan Assistant try first.
+See `docs/AI_TRUST_BOUNDARIES.md` for the full failure-handling contract.
 
 ## Roadmap
 
@@ -104,7 +117,8 @@ exercise the real Gemini or OpenRouter providers, copy `.env.example` to
 | 1 | Domain model + deterministic simulation | Complete |
 | 2 | Deterministic Operational Intelligence layer | Complete |
 | 3 | AI orchestration (provider registry, orchestrator, prompts, schema) | Complete |
-| 4+ | Product surfaces | Deferred |
+| Milestone 1 | Fan Assistant (API + UI) | Complete |
+| Milestone 2+ | Staff Copilot, Command Center, Scenario Simulator | Deferred |
 
 ## License
 
