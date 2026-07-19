@@ -60,9 +60,16 @@ describe("buildFanPrompt question support", () => {
     expect(buildPromptForAudience(context, "fan", "hi")).toEqual(buildFanPrompt(context, "hi"));
   });
 
-  it("other audiences ignore a supplied question entirely", () => {
+  it("staff audiences include a supplied question in the payload", () => {
     const context = makeAIContextPayload();
-    expect(buildPromptForAudience(context, "staff", "hi")).toEqual(buildPromptForAudience(context, "staff"));
+    const withQuestion = buildPromptForAudience(context, "staff", "hi");
+    const withoutQuestion = buildPromptForAudience(context, "staff");
+    expect(JSON.parse(withQuestion.user)).toMatchObject({ staffQuestion: "hi" });
+    expect(withQuestion).not.toEqual(withoutQuestion);
+  });
+
+  it("brief audiences ignore a supplied question entirely", () => {
+    const context = makeAIContextPayload();
     expect(buildPromptForAudience(context, "brief", "hi")).toEqual(buildPromptForAudience(context, "brief"));
   });
 });

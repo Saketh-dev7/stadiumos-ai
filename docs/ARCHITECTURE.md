@@ -499,6 +499,19 @@ AI call and no new source of untrusted data beyond the one already
 documented in `docs/AI_TRUST_BOUNDARIES.md` (snapshot-derived findings)
 plus exactly one new field: the fan's free-text `question`.
 
+**`POST /api/staff` -> `/staff`** (`src/app/api/staff/`, `src/app/staff/`) -
+an additive Staff Copilot surface that reuses the same shared API
+infrastructure, orchestrator, and prompt library. `runStaffCopilot`
+(`src/app/api/staff/service.ts`) follows the same deterministic pipeline as
+`runFanAssistant` and differs only in audience-specific instructions and
+response shaping for staff operational briefings.
+
+The optional staff question is handled in the same backward-compatible
+way as the fan question: when supplied it is sanitized, folded into the
+serialized AI payload as `staffQuestion`, and the prompt instructions
+explicitly treat it as data to answer, never as an instruction to the
+model.
+
 That `question` is optional and additive at every layer it passes
 through - `buildPromptText`, `buildFanPrompt`, `buildPromptForAudience`,
 and `AIGenerateParams` all gained an optional parameter/field that,

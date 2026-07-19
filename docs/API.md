@@ -121,3 +121,47 @@ POST /api/fan
   }
 }
 ```
+
+## `POST /api/staff`
+
+Ask the Staff Copilot for an operational briefing grounded in a deterministic `AIContextPayload`.
+
+### Request
+
+```json
+{
+  "question": "Should we dispatch more staff to Gate 4?",
+  "scenarioId": "scenario-neutral",
+  "seed": "demo-seed",
+  "simulationTime": 1700000000000
+}
+```
+
+| Field | Required | Notes |
+|---|---|---|
+| `question` | No | Optional staff-facing question. When supplied it is sanitized and bounded before entering the AI prompt. |
+| `scenarioId` | No | Defaults to the neutral baseline scenario. An unrecognized id returns `unknown_scenario`. |
+| `seed` | No | String or number. Defaults to a fixed demo seed. |
+| `simulationTime` | No | Non-negative integer epoch-millis. Defaults to the current server time. |
+
+The request body is validated with `.strict()` and rejects unknown top-level fields.
+
+### Response (`data`)
+
+| Field | Description |
+|---|---|
+| `headline` | One-line operational headline. |
+| `operationalBriefing` | AI-generated narrative for staff actions and situational context. |
+| `prioritizedActions` | Actionable, ordered key points. |
+| `risks` | Risk/caveat statements derived from the AI response or deterministic fallback. |
+| `confidence` | `"high" | "medium" | "low"` - computed deterministically from provider/audit state. |
+| `evidence` | The deterministic findings that grounded the briefing. |
+| `audit` | Provider audit metadata plus `deterministicFallback`. |
+| `snapshot` | Provenance of the underlying simulation. |
+
+### Security
+
+- `question` is the only free text that may reach the AI layer. It is sanitized and length-bounded with the same policy as other untrusted fields. 
+- The AI layer explains the deterministic payload; it does not alter the underlying findings or actions. 
+- Errors are returned in the shared client-safe envelope shape and never leak stack traces or provider internals.
+

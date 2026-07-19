@@ -21,23 +21,7 @@
  *   4. Otherwise -> "high".
  */
 
-import type { AIAuditMetadata } from "../../../ai/types";
-import type { AIContextPayload } from "../../../intelligence/types";
+import { computeConfidence, type Confidence } from "../_lib/confidence";
 
-export type FanConfidence = "high" | "medium" | "low";
-
-export function computeFanConfidence(
-  audit: AIAuditMetadata,
-  context: AIContextPayload,
-): FanConfidence {
-  if (audit.provider === "deterministic") {
-    return "low";
-  }
-  if (audit.fallbackUsed) {
-    return "medium";
-  }
-  if (context.truncated.findings || context.truncated.recommendedActions) {
-    return "medium";
-  }
-  return "high";
-}
+export type FanConfidence = Confidence;
+export const computeFanConfidence = computeConfidence;

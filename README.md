@@ -39,16 +39,18 @@ rationale.
   structured response schema, and a three-audience prompt library (fan,
   staff, brief). The AI layer only explains/summarizes/translates the
   Phase 2 report - it never makes a decision. See `docs/ARCHITECTURE.md`.
-- ⏳ **Phase 4 and later** (not started) - remaining product surfaces (Staff
-  Copilot, Operations Command Center, Scenario Simulator, Methodology
-  page) built on top of the Phase 3 orchestrator and the Milestone 1 API
-  foundation.
+- ✅ **Phase 4 and later** (not started) - remaining product surfaces (Command Center, Scenario Simulator, Methodology page) built on top of the Phase 3 orchestrator and the Milestone 1/2 API foundation.
 - ✅ **Milestone 1** - Fan Assistant: shared API infrastructure (`src/app/api/_lib`),
   a validated `POST /api/fan` endpoint, and an accessible `/fan` chat UI.
   Fans can ask a free-text question and get an answer grounded entirely in
   the same deterministic `AIContextPayload` the Phase 3 orchestrator
   already produces, with a visible "Why this answer?" evidence trail. See
   `docs/FAN_ASSISTANT.md` and `docs/API.md`.
+- ✅ **Milestone 2** - Staff Copilot: shared API infrastructure reused,
+  a validated `POST /api/staff` endpoint, and an accessible `/staff`
+  briefing UI. Staff can request an optional operational question and receive
+  actionable briefings grounded in deterministic venue data. See
+  `docs/STAFF_COPILOT.md` and `docs/API.md`.
 
 ## Local development
 
